@@ -53,27 +53,33 @@ for l in LANGS:
 g = fonts["SC"]["GSUB"].table
 for sr in g.ScriptList.ScriptRecord:
     if sr.ScriptTag == "hani":
-        langs = [lr.LangSysTag for lr in sr.ScriptRecord.LangSysRecord]
-        print("hani lang systems:", langs)
-        for lr in sr.ScriptRecord.LangSysRecord:
+        script = sr.Script
+        langs = [lr.LangSysTag for lr in script.LangSysRecord]
+        print("hani lang systems:", langs, "default:", script.DefaultLangSys is not None)
+        for lr in script.LangSysRecord:
             feats = [g.FeatureList.FeatureRecord[i].FeatureTag for i in lr.LangSys.FeatureIndex]
             print("  ", lr.LangSysTag, feats[:14])
 
-# outlines by name, full sample
-def outline(font, name, gs):
+# outlines compared by glyph index: faces share the drawing order position but
+# assign different names to it, so name lookups would compare different glyphs
+def outline_at(glyphSet, order, i):
     p = RecordingPen()
-    gs[name].draw(p)
-    return p.value
+    glyphSet[order[i]].draw(p)
+    return tuple(p.value)
 
 
-sample = base[::293]
-print("\noutline check on %d sampled glyphs:" % len(sample))
+gsets = {l: fonts[l].getGlyphSet() for l in LANGS}
+ref = [outline_at(gsets["SC"], base, i) for i in range(len(base))]
+print("\noutline check, index aligned, full %d glyphs:" % len(base))
+print("  SC: %d unique outlines" % len(set(ref)))
 for l in ("TC", "HC", "J", "K"):
-    gl = fonts[l].getGlyphSet()
-    gs = fonts["SC"].getGlyphSet()
-    bad = [n for n in sample if outline(fonts[l], n, gl) != outline(fonts["SC"], n, gs)]
-    print("  %s vs SC: %d mismatch" % (l, len(bad)), bad[:5])
+    cur = [outline_at(gsets[l], orders[l], i) for i in range(len(orders[l]))]
+    bad = [i for i in range(len(cur)) if ref[i] != cur[i]]
+    print("  %s vs SC: %d/%d index mismatch" % (l, len(bad), len(cur)),
+          "first:", bad[:5])
 
-# also the conflicting glyphs specifically
-print("\nconflicting glyphs present in all fonts:",
-      all(all(v in set(base) for v in names.values() if v) for _, names in conflicts))
+# conflicting codepoints whose glyphs exist in all five faces
+present = [cp for cp, names in conflicts
+           if all(names[l] in orders[l] for l in LANGS)]
+print("\nconflicting codepoints with glyph present in all faces: %d/%d"
+      % (len(present), len(conflicts)))

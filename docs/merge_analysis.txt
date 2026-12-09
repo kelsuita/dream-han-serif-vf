@@ -1,0 +1,48 @@
+Dream Han Serif VF — merge feasibility analysis
+source: src/DreamHanSerif-W1.ttc (five faces, Dream Han Serif static W1)
+script: tools/analyze_merge.py   run: python -u tools/analyze_merge.py
+date:   2026-12-09
+
+Question: can the five language faces (SC/TC/HC/J/K) be merged into one file?
+Answer: outlines are identical index by index, so one shared glyph pool serves
+all five; only cmap, GSUB/GPOS and name differ. Merging is therefore a matter of
+cmap union plus per-language OpenType features, see README "五语种合并版".
+
+glyph counts: {'SC': 65535, 'TC': 65535, 'HC': 65535, 'J': 65535, 'K': 65535}
+name sets identical: False
+orders identical: False
+  SC identical positions: 65535/65535
+  TC identical positions: 49374/65535
+  HC identical positions: 50534/65535
+  J identical positions: 47752/65535
+  K identical positions: 47771/65535
+cmap sizes: {'SC': 44779, 'TC': 44779, 'HC': 44779, 'J': 44779, 'K': 44779} union 44779
+conflicting codepoints: 346
+  (SC==TC, TC==HC, SC==J, J==K) -> {(True, True, False, True): 154, (False, True, False, True): 17, (False, True, True, False): 2, (True, True, False, False): 14, (True, True, True, False): 87, (False, True, True, True): 37, (False, False, True, True): 14, (False, True, False, False): 9, (True, False, True, True): 5, (True, False, False, True): 3, (False, False, True, False): 1, (False, False, False, True): 1, (False, False, False, False): 1, (True, False, False, False): 1}
+
+GSUB structure per language:
+  SC scripts ['DFLT', 'cyrl', 'grek', 'hang', 'hani', 'kana', 'latn'] features 483 lookups 52
+     tags ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'ljmo', 'locl', 'pwid', 'ruby', 'tjmo', 'vert', 'vjmo', 'vrt2']
+  TC scripts ['DFLT', 'cyrl', 'grek', 'hang', 'hani', 'kana', 'latn'] features 483 lookups 52
+     tags ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'ljmo', 'locl', 'pwid', 'ruby', 'tjmo', 'vert', 'vjmo', 'vrt2']
+  HC scripts ['DFLT', 'cyrl', 'grek', 'hang', 'hani', 'kana', 'latn'] features 483 lookups 52
+     tags ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'ljmo', 'locl', 'pwid', 'ruby', 'tjmo', 'vert', 'vjmo', 'vrt2']
+  J scripts ['DFLT', 'cyrl', 'grek', 'hang', 'hani', 'kana', 'latn'] features 631 lookups 56
+     tags ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'jp78', 'jp83', 'jp90', 'liga', 'ljmo', 'locl', 'nlck', 'pwid', 'ruby', 'tjmo', 'vert', 'vjmo', 'vrt2']
+  K scripts ['DFLT', 'cyrl', 'grek', 'hang', 'hani', 'kana', 'latn'] features 483 lookups 52
+     tags ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'ljmo', 'locl', 'pwid', 'ruby', 'tjmo', 'vert', 'vjmo', 'vrt2']
+hani lang systems: ['JAN ', 'KOR ', 'ZHH ', 'ZHS ', 'ZHT '] default: True
+   JAN  ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'locl', 'pwid', 'ruby', 'vert', 'vrt2']
+   KOR  ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'locl', 'pwid', 'ruby', 'vert', 'vrt2']
+   ZHH  ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'locl', 'pwid', 'ruby', 'vert', 'vrt2']
+   ZHS  ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'locl', 'pwid', 'ruby', 'vert', 'vrt2']
+   ZHT  ['aalt', 'calt', 'ccmp', 'dlig', 'fwid', 'hist', 'hwid', 'liga', 'locl', 'pwid', 'ruby', 'vert', 'vrt2']
+
+outline check, index aligned, full 65535 glyphs:
+  SC: 65282 unique outlines
+  TC vs SC: 0/65535 index mismatch first: []
+  HC vs SC: 0/65535 index mismatch first: []
+  J vs SC: 0/65535 index mismatch first: []
+  K vs SC: 0/65535 index mismatch first: []
+
+conflicting codepoints with glyph present in all faces: 346/346
