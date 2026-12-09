@@ -2,7 +2,9 @@
 
 把 [Dream Han Serif（梦源宋体）](https://github.com/Pal3love/dream-han-cjk) 的 27 个静态字重重建为**单文件可变字体**，字重轴 `wght` 250–900，27 个命名实例 W1–W27。
 
-**下载**：[Releases](https://github.com/kelsuita/dream-han-serif-vf/releases/latest) 里有五个 `DreamHanSerif*VF.ttf`。本仓库只放脚本和文档，二进制不进 Git。
+另外提供**五语种合并的 Full 版**：同一个文件里用 OpenType 语言系统（`lang` / `font-language-override`）切换中日韩字形，`cmap`、`GSUB` 特性、`jp78`/`jp83`/`jp90`/`nlck` 全部保留。
+
+**下载**：[Releases](https://github.com/kelsuita/dream-han-serif-vf/releases/latest) 里有五个 `DreamHanSerif<LANG>VF.ttf`，以及合并版 `DreamHanSerifFullVF.ttf` / `.ttc`。本仓库只放脚本和文档，二进制不进 Git。
 
 ## 产出
 
@@ -13,6 +15,8 @@
 | `out/DreamHanSerifHCVF.ttf` | 香港字形 | ≈ 59.6 MB |
 | `out/DreamHanSerifKVF.ttf` | 韩文 | ≈ 59.6 MB |
 | `out/DreamHanSerifJVF.ttf` | 日文 | ≈ 59.6 MB |
+| `out/DreamHanSerifFullVF.ttf` | 五语种合并 | ≈ 59.6 MB |
+| `out/DreamHanSerifFullVF.ttc` | 五语种合并（TTC，5 个 face） | ≈ 61.6 MB |
 
 格式为 TrueType 可变字体（`glyf` + `gvar` + `HVAR` + `VVAR`），UPM 2048，与 DreamHan 静态版一致。
 
@@ -80,6 +84,33 @@
 
 2 单位 = 0.001 em，在 100 px 下约 0.1 px。残差来自 DreamHan 在 **1000 UPM** 下插值、逐坐标取整、再 ×2.048 放大，而本 VF 直接在 2048 UPM 下插值，误差叠加到 2 单位出头（仅中间字重的 0.1% 字形）。字宽在两端字重完全一致，中间字重差异 ≤ 1.8 单位，同源于此取整。
 
+## 五语种合并版（Full）
+
+五个语种 VF 的 `glyf` / `gvar` / `hmtx` / `vmtx` / `loca` **逐字节相同**（表级 SHA-256 一致），只有 `cmap`、`GSUB`、`GPOS`、`name` 随语种变化。所以 Full 版以一套轮廓为底，把语种差异表达成 OpenType 语言系统：
+
+1. `cmap` 取五语种并集（44 779 项），外壳引用 SC（默认面）。
+2. 把 TC/HC/J/K 面的 GSUB lookup 复制进合并字体，注册到各自的 `LangSys`（`ZHT ` / `ZHH ` / `JAN ` / `KOR `）。同名字形按**字形索引**翻译（五个 face 的 post 名不同，轮廓池相同）。
+3. 用 HarfBuzz 实测派生「补充单字替换」规则：对每个码点分别用 `一` 包裹后 shape，比较「当前合并字体」与「目标语种面」的结果，差异装进该语种已有的 `locl` / `vert` 特性。
+4. J 面的 `jp78` / `jp83` / `jp90` / `nlck` 四个可选特性一并复制（584 / 385 / 160 / 215 条替换）。
+
+两个踩过的坑：
+
+- **HarfBuzz 对每个 `LangSys` 的每个 feature tag 只取第一个 feature 记录**。新建一个 `locl` 记录挂到 `FeatureIndex` 上不会生效——必须追加到该语种**已有**的 `locl`（JAN 315 / KOR 316 / ZHH 317 / ZHS 318 / ZHT 319）和 `vert`（426–431）记录里。
+- **单字替换没有上下文**。如果两个码点最终落到同一个字形却需要不同目标，一个 lookup 无法同时满足。派生规则时按字形聚合并投票（优先保持现状），少数派必然残留——这是「单一 cmap」的结构性下限，不是漏做。
+
+结果：合并后 SC（默认面）与 SC 面 0 差异；TC/HC/J/K 的横向与纵向残差分别是 72 / 62 / 35 / 28，**全部**落在「多个码点共用一个字形」的字形上（`tools/verify_full.py` 会逐条核对并统计）。按区段分布，绝大多数是 CJK 兼容汉字（U+F900–FAFF）与部首补充区，常用汉字区只有 1–5 个：
+
+| 语言 | 残差（横向 = 纵向） | 兼容汉字 | 部首补充 + 康熙部首 | 常用汉字区 | 其他（Ext-B / 标点） |
+| --- | --- | --- | --- | --- | --- |
+| TC | 72 | 47 | 19 | 1 | 5 |
+| HC | 62 | 40 | 15 | 3 | 4 |
+| J | 35 | 15 | 10 | 5 | 5 |
+| K | 28 | 4 | 16 | 4 | 4 |
+
+典型例子：SC 的 `cmap` 把 U+2E95（部首「⼕」）和 U+5F50（汉字「彐」）指向同一个字形，而繁体面给部首用了专门的部首字形——一个字形没法同时变成两个，合并版保留汉字字形。
+
+`tools/inspect_full_ttc.py` 确认 TTC 的 5 个 face 共享 `glyf`/`loca`/`gvar`/`hmtx`/`vmtx`/`HVAR`/`VVAR`，各自独立的只有 `GSUB`/`GPOS`/`cmap`/`name`。
+
 ## 与 DreamHan 静态版的差异
 
 - **没有合并重叠轮廓**。思源母版保留笔画自交（重叠）的原始轮廓，TrueType 非零环绕填充规则下渲染结果一致；但点数比静态版多，字形轮廓的节点结构不同。
@@ -87,6 +118,7 @@
 - **无 hinting**（DreamHan 静态版也只有 `prep`，实际几乎无指令）。
 - `head` 的 yMin/yMax 沿用 DreamHan 的 −586 / 2357（而不是轮廓实际极值），与静态版保持一致；方法是保存后做字节级修补 + 重算校验和。
 - 横向/纵向度量的端点字重与静态版逐字一致；`cmap`（44 779 项）、`GSUB`/`GPOS`（483 个特性）、`vmtx` 均与梦源静态版对齐，Mac Roman 子表 `(1,0,6)` 也补上了。
+- Full 版是「一个字形池 + 五套语言规则」，不是把五个文件简单拼起来：SC 面 0 差异，其余语种合计 197 个码点（每方向）因共用字形无法区分而沿用 SC 字形，详见上文统计。
 
 ## 使用
 
@@ -104,6 +136,23 @@ h1 { font-weight: 700; }         /* 或 250..900 之间任意值 */
 
 设计软件中作为可变字体加载，可在字重轴 250–900 上连续拖动，或直接选命名实例 W1–W27。
 
+### 合并版怎么选语言
+
+Full 版靠 OpenType 语言系统切换字形，所以必须把语言传给排版引擎：
+
+```html
+<html lang="zh-Hant">  <!-- 或 zh-HK / ja / ko；zh-Hans 或省略 = 简体 -->
+```
+
+```css
+/* 页面语言不可控时，用 CSS 强制 */
+.zh-hant { font-language-override: "ZHT"; }
+.ja      { font-language-override: "JAN"; }
+.ko      { font-language-override: "KOR"; }
+```
+
+桌面软件（Figma、Illustrator、Word）一般跟随「语言」或「东亚语言」设置；不设置语言时按简体（SC）渲染。若只用一个语种，直接用对应的 `DreamHanSerif<LANG>VF.ttf` 更省心。
+
 ## 复现
 
 ```powershell
@@ -120,6 +169,13 @@ python tools/build_all.py
 
 # 4. 校验
 python tools/verify_ttf_vf.py SC
+
+# 5. 合并五语种（生成的 TTF + TTC）
+python tools/build_full.py --ttc
+
+# 6. 校验合并版的语种行为与结构
+python tools/verify_full.py
+python tools/inspect_full_ttc.py
 ```
 
 `out/cache/<LANG>-masters.pkl` 缓存了转换后的两个母版（约 400 MB），`<LANG>-built.ttf` 缓存了 `varLib` 的产物；删掉即可从头重算。
