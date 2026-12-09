@@ -1,0 +1,6 @@
+# build products and sources (not tracked: ~1.3 GB)
+src/
+vf_src/
+out/
+__pycache__/
+*.pyc
